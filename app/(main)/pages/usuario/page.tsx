@@ -13,7 +13,7 @@ import { Rating } from 'primereact/rating';
 import { Toast } from 'primereact/toast';
 import { Toolbar } from 'primereact/toolbar';
 import { classNames } from 'primereact/utils';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ProductService } from '../../../../demo/service/ProductService';
 import { Projeto } from '@/types';
 import { UsuarioService } from '@/service/UsuarioService';
@@ -28,7 +28,7 @@ const Crud = () => {
         senha: ''
     };
 
-    const [usuarios, setUsuarios] = useState<Projeto.usuario[]>([]);
+    const [usuarios, setUsuarios] = useState<Projeto.usuario[] | null>(null);
     const [usuarioDialog, setUsuarioDialog] = useState(false);
     const [deleteUsuarioDialog, setDeleteUsuarioDialog] = useState(false);
     const [deleteUsuariosDialog, setDeleteUsuariosDialog] = useState(false);
@@ -38,11 +38,10 @@ const Crud = () => {
     const [globalFilter, setGlobalFilter] = useState('');
     const toast = useRef<Toast>(null);
     const dt = useRef<DataTable<any>>(null);
-    const usuarioService = new UsuarioService();
+    const usuarioService = useMemo(() => new UsuarioService(), []);
     useEffect(() => {
-        if(usuarios.length == 0) {
+        if(!usuarios) {
             usuarioService.listarTodos().then((Response) => {
-             console.log(Response.data);
              setUsuarios(Response.data);
             }).catch((error)=> {
              console.log(error)
@@ -57,7 +56,7 @@ const Crud = () => {
 
         Se der errado → mostra o erro no console.
        */
-    }, [usuarios]);
+    }, [usuarioService, usuarios]);
 
     const openNew = () => {
         setUsuario(emptyUsuario);
@@ -81,12 +80,12 @@ const Crud = () => {
     const saveUsuario = () => {
         setSubmitted(true);
         if(!usuario.id) {
-            usuarioService.adicionarUsuario(usuario)
+            usuarioService.adicionar(usuario)
             .then((Response)=> {
                 console.log(Response.data);
                 setUsuarioDialog(false);
                 setUsuario(emptyUsuario);
-                setUsuarios([]);
+                setUsuarios(null);
                 toast.current.show({
                     severity: 'info',
                     summary: 'sucesso',
@@ -101,12 +100,12 @@ const Crud = () => {
             });
         });
         }else {
-            usuarioService.atualizarUsuario(usuario)
+            usuarioService.atualizar(usuario)
             .then((Response) => {
                 console.log(Response.data);
                 setUsuarioDialog(false);
                 setUsuario(emptyUsuario);
-                setUsuarios([]);
+                setUsuarios(null);
                 toast.current.show({
                     severity: 'info',
                     summary: 'sucesso',
@@ -134,13 +133,14 @@ const Crud = () => {
     };
 
     const deleteUsuario = () => {
-        if(usuario.id) {
-            usuarioService.deletarUsuario(usuario.id).then((Response) => {
+        if(!usuario.id) {
+            usuarioService.deletar(usuario.id).then((Response) => {
                 setUsuario(emptyUsuario);
+                console.log(usuario.id);
                 setDeleteUsuarioDialog(false);
-                setUsuarios([]);
+                setUsuarios(null);
                 toast.current?.show({
-                    severity: 'sucesso ',
+                    severity: 'success',
                     summary: 'deu tudo certo',
                     detail: 'usuario deletado!',
                     life: 3000
@@ -155,7 +155,7 @@ const Crud = () => {
             })
         }else {
             toast.current?.show({
-                severity: 'ops!',
+                severity: 'warn',
                 summary: 'nao achamos o usuario ',
                 detail: 'usuario nao existe!',
                 life: 3000
